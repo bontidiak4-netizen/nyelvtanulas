@@ -101,3 +101,134 @@ let szavak = [
       {"hu": "gyerek", "en": "child"},
       {"hu": "felnőtt", "en": "adult"}
     ];
+document.addEventListener('DOMContentLoaded', () => {
+  const inditasGomb = document.getElementById('startBtn');
+  const balOszlop = document.getElementById('leftColumn');
+  const jobbOszlop = document.getElementById('rightColumn');
+  const uzenet = document.getElementById('message');
+  const helyesElem = document.getElementById('correctCount');
+  const rosszElem = document.getElementById('wrongCount');
+
+  let kivalasztottElemek = [];
+  let parokSzama = 0;
+  let helyesSzam = 0;
+  let rosszSzam = 0;
+  const PAROK_DB = 12; 
+
+  inditasGomb.addEventListener('click', jatekIndit);
+
+  function kever(tomb) {
+    for (let i = tomb.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [tomb[i], tomb[j]] = [tomb[j], tomb[i]];
+    }
+    return tomb;
+  }
+
+  function jatekIndit() {
+    
+    balOszlop.innerHTML = '';
+    jobbOszlop.innerHTML = '';
+    uzenet.textContent = '';
+    kivalasztottElemek = [];
+    parokSzama = 0;
+    helyesSzam = 0;
+    rosszSzam = 0;
+    helyesElem.textContent = '0';
+    rosszElem.textContent = '0';
+
+    
+    const pool = [...szavak];
+    kever(pool);
+    const db = Math.min(PAROK_DB, pool.length);
+    const valasztott = pool.slice(0, db);
+
+    
+    const huLista = valasztott.map((w, i) => ({ szoveg: w.hu, id: i }));
+    const enLista = valasztott.map((w, i) => ({ szoveg: w.en, id: i }));
+    kever(enLista);
+
+    s
+    huLista.forEach(item => {
+      const gomb = document.createElement('button');
+      gomb.className = 'wordBtn hu';
+      gomb.textContent = item.szoveg;
+      gomb.dataset.pair = item.id;
+      gomb.addEventListener('click', szoraKattintas);
+      balOszlop.appendChild(gomb);
+    });
+
+    enLista.forEach(item => {
+      const gomb = document.createElement('button');
+      gomb.className = 'wordBtn en';
+      gomb.textContent = item.szoveg;
+      gomb.dataset.pair = item.id;
+      gomb.addEventListener('click', szoraKattintas);
+      jobbOszlop.appendChild(gomb);
+    });
+
+    parokSzama = db;
+    uzenet.textContent = 'Kattints egy magyar és egy angol szóra a párosításhoz.';
+  }
+
+  function szoraKattintas(e) {
+    const elem = e.currentTarget;
+    if (elem.classList.contains('matched')) return; 
+    if (elem.classList.contains('selected')) return; 
+
+    elem.classList.add('selected');
+    kivalasztottElemek.push(elem);
+
+    if (kivalasztottElemek.length === 2) {
+      const a = kivalasztottElemek[0];
+      const b = kivalasztottElemek[1];
+
+      
+      const ugyanazOszlop = (a.classList.contains('hu') && b.classList.contains('hu')) ||
+                            (a.classList.contains('en') && b.classList.contains('en'));
+
+      if (ugyanazOszlop) {
+        
+        setTimeout(() => {
+          a.classList.remove('selected');
+          b.classList.remove('selected');
+          kivalasztottElemek = [];
+          uzenet.textContent = 'Válassz egy magyar és egy angol szót.';
+        }, 300);
+        return;
+      }
+
+      if (a.dataset.pair === b.dataset.pair) {
+        
+        setTimeout(() => {
+          a.classList.remove('selected');
+          b.classList.remove('selected');
+          a.classList.add('matched');
+          b.classList.add('matched');
+          a.disabled = true;
+          b.disabled = true;
+          kivalasztottElemek = [];
+          parokSzama--;
+          helyesSzam++;
+          helyesElem.textContent = helyesSzam;
+          uzenet.textContent = 'Találat!';
+          if (parokSzama === 0) {
+            uzenet.textContent = 'Gratulálok! Minden páros megtalálva.';
+          }
+        }, 300);
+      } else {
+        
+        a.classList.add('wrong');
+        b.classList.add('wrong');
+        rosszSzam++;
+        rosszElem.textContent = rosszSzam;
+        setTimeout(() => {
+          a.classList.remove('selected', 'wrong');
+          b.classList.remove('selected', 'wrong');
+          kivalasztottElemek = [];
+          uzenet.textContent = 'Nem egyeznek. Próbáld újra.';
+        }, 600);
+      }
+    }
+  }
+});
